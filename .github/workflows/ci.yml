@@ -8,8 +8,22 @@ on:
 
 jobs:
   backend-tests:
-    name: Backend Tests & Migrations
+    name: Backend Tests & PostgreSQL Migrations
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: buildwitness
+          POSTGRES_PASSWORD: buildwitness_ci_pw
+          POSTGRES_DB: buildwitness_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -22,10 +36,10 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install backend dependencies
         run: pip install -r requirements.txt
-      - name: Verify Alembic migrations
+      - name: Verify Alembic migrations against PostgreSQL 16
         env:
-          DATABASE_URL: sqlite:////tmp/ci_alembic.db
-        run: alembic upgrade head
+          DATABASE_URL: postgresql+psycopg://buildwitness:buildwitness_ci_pw@localhost:5432/buildwitness_ci
+        run: alembic upgrade head && alembic downgrade base && alembic upgrade head
       - name: Run pytest suite (unit + integration + 30-step E2E)
         run: pytest -v
 

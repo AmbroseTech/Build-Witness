@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Lock, Mail } from "lucide-react";
+import { AlertCircle, FlaskConical, Lock, Mail } from "lucide-react";
 import { apiFetch, setStoredToken } from "@/lib/api";
 import { useApp } from "@/components/providers/AppProvider";
 import { Button, Card, Input } from "@/components/ui/primitives";
@@ -124,6 +124,32 @@ export default function SignInPage() {
             {loading ? "Signing in..." : "Sign In"}
           </Button>
         </form>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full border-amber-500/30 text-amber-300 hover:bg-amber-500/10"
+          disabled={loading}
+          onClick={async () => {
+            setError(null);
+            setLoading(true);
+            try {
+              const res = await apiFetch<{ session_token: string }>("/api/v1/auth/login", {
+                method: "POST",
+                body: JSON.stringify({ email: "demo@buildwitness.dev", password: "DemoPass1234!" }),
+              });
+              setStoredToken(res.session_token);
+              await refreshMe();
+              router.push("/overview");
+            } catch (err: any) {
+              setError(err.message || "Demo account is not seeded on this server.");
+            } finally {
+              setLoading(false);
+            }
+          }}
+        >
+          <FlaskConical className="w-4 h-4" /> Explore Live Demo Workspace
+        </Button>
 
         <p className="text-center text-xs text-bw-secondary">
           Don&apos;t have an account?{" "}
